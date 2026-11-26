@@ -281,9 +281,11 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
 
       const price = document.createElement("span");
       price.className = "rail__price";
-      price.textContent = `${formatMoney(book.priceCents, book.currency)} ${scalarText(
-        book.currency || "usd"
-      ).toUpperCase()}`;
+      price.textContent = `${formatMoney(book.priceCents, book.currency)} EPUB`;
+
+      const format = document.createElement("span");
+      format.className = "rail__format";
+      format.textContent = "Add PDF for $1 in cart";
 
       const button = document.createElement("button");
       button.className = "btn btn--solid btn--sm rail__cart";
@@ -291,7 +293,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
       button.dataset.addToCart = book.id;
       button.textContent = "Add to Cart";
 
-      li.append(img, caption, title, price, button);
+      li.append(img, caption, title, price, format, button);
       rail.append(li);
     });
   }
