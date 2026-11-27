@@ -2,6 +2,8 @@
 
 This project serves the S.E. Centers storefront from a Cloudflare Worker. It uses Cloudflare D1 for catalog, order, customer, session, purchase, and entitlement data; private R2 buckets for covers and book files; Stripe Checkout for payments; and a configurable HTTP email adapter for transactional mail.
 
+Production currently directs readers to Kindle. `DIRECT_CHECKOUT_ENABLED` in `wrangler.toml` defaults to `"false"`. Only `"true"` enables the cart and new Stripe Checkout Sessions. Existing libraries, download links, and Stripe webhooks operate in both modes. The Kindle links in `index.html` also serve readers when JavaScript or the catalog API is unavailable.
+
 ## Manual launch checklist
 
 Complete these steps outside the repository before deploying:

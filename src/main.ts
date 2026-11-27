@@ -75,6 +75,13 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   const carButtons = [...document.querySelectorAll("[data-car-book]")].filter((button): button is HTMLButtonElement => button instanceof HTMLButtonElement);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const rail = optionalElement("[data-books-rail]", HTMLElement);
+  const heroKindle = element("[data-hero-kindle]", HTMLAnchorElement);
+  const kindleLinks = new Map<string, HTMLAnchorElement>();
+  rail?.querySelectorAll("a[data-kindle-book]").forEach((link) => {
+    if (link instanceof HTMLAnchorElement && link.dataset.kindleBook) {
+      kindleLinks.set(link.dataset.kindleBook, link);
+    }
+  });
   const cartPanel = optionalElement("[data-cart-panel]", HTMLElement);
   const cartBackdrop = optionalElement("[data-cart-backdrop]", HTMLElement);
   const cartItems = optionalElement("[data-cart-items]", HTMLElement);
@@ -90,6 +97,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   let enterTimer = 0;
   let catalog: Book[] = [...FALLBACK_BOOKS];
   let apiCatalogLoaded = false;
+  let directCheckoutEnabled = false;
   let cart = loadCart();
   let toastTimer = 0;
   let account: AccountUser | null = null;
@@ -109,6 +117,12 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
 
   function applyContent(slug: string) {
     const book = heroBook(slug);
+    const kindle = kindleLinks.get(slug);
+    if (kindle) {
+      heroKindle.href = kindle.href;
+      heroKindle.textContent = kindle.textContent;
+      heroKindle.ariaLabel = kindle.ariaLabel;
+    }
     (["number", "title", "tagline", "desc"] as const).forEach((field) => {
       const el = copy.querySelector(`[data-field="${field}"]`);
       if (el) el.textContent = book[field];
@@ -199,7 +213,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   }
 
   function openCart() {
-    if (!cartPanel || !cartBackdrop) return;
+    if (!directCheckoutEnabled || !cartPanel || !cartBackdrop) return;
     document.body.classList.add("cart-open");
     cartBackdrop.hidden = false;
     cartPanel.setAttribute("aria-hidden", "false");
@@ -254,6 +268,20 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
     renderCart();
   }
 
+  function kindleLinkForBook(book: Book) {
+    const existing = kindleLinks.get(book.id);
+    if (existing) return existing;
+    const url = new URL("https://www.amazon.com/s");
+    url.searchParams.set("i", "digital-text");
+    url.searchParams.set("k", `${book.title} S.E. Centers`);
+    const link = document.createElement("a");
+    link.className = "btn btn--solid btn--sm rail__cart";
+    link.href = url.href;
+    link.textContent = "Find on Kindle";
+    link.ariaLabel = `Find ${book.title} on Kindle`;
+    return link;
+  }
+
   function renderBookRail(books: Book[]) {
     if (!rail) return;
     rail.replaceChildren();
@@ -279,6 +307,13 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
       title.className = "rail__title";
       title.textContent = book.title;
 
+      li.append(img, caption, title);
+      rail.append(li);
+      if (!directCheckoutEnabled) {
+        li.append(kindleLinkForBook(book));
+        return;
+      }
+
       const price = document.createElement("span");
       price.className = "rail__price";
       price.textContent = `${formatMoney(book.priceCents, book.currency)} EPUB`;
@@ -293,8 +328,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
       button.dataset.addToCart = book.id;
       button.textContent = "Add to Cart";
 
-      li.append(img, caption, title, price, format, button);
-      rail.append(li);
+      li.append(price, format, button);
     });
   }
 
@@ -388,20 +422,21 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   }
 
   async function hydrateBooks() {
-    renderBookRail(catalog);
-    renderCart();
-
     try {
       const response = await fetch("/api/books", {
         headers: { Accept: "application/json" },
       });
       if (!response.ok) throw new Error("Unable to load books.");
       const data = booksResponseSchema.parse(await response.json());
-      if (Array.isArray(data.books) && data.books.length > 0) {
-        catalog = data.books;
-        apiCatalogLoaded = true;
-        renderBookRail(catalog);
+      catalog = data.books;
+      apiCatalogLoaded = true;
+      directCheckoutEnabled = data.directCheckoutEnabled;
+      renderBookRail(catalog);
+      if (directCheckoutEnabled) {
+        document.querySelectorAll("[data-direct-only]").forEach((el) => el.removeAttribute("hidden"));
+        document.querySelectorAll("[data-kindle-only]").forEach((el) => el.setAttribute("hidden", ""));
         renderCart();
+        handleCheckoutReturn();
       }
     } catch {
       apiCatalogLoaded = false;
@@ -409,7 +444,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   }
 
   async function checkout() {
-    if (cart.length === 0 || !checkoutButton) return;
+    if (!directCheckoutEnabled || cart.length === 0 || !checkoutButton) return;
     if (accountPromise) await accountPromise;
     if (!account) {
       window.location.assign(`/login.html?return=${encodeURIComponent("/?checkout=resume")}`);
@@ -623,12 +658,14 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
     form.replaceWith(confirm);
   });
 
-  if (new URLSearchParams(window.location.search).get("checkout") === "cancelled") {
-    showToast("Checkout was cancelled. Your cart is still here.");
-    openCart();
-  }
-  if (new URLSearchParams(window.location.search).get("checkout") === "resume") {
-    showToast("You are signed in. Review your cart, then continue to secure checkout.");
-    openCart();
+  function handleCheckoutReturn() {
+    const action = new URLSearchParams(window.location.search).get("checkout");
+    if (action === "cancelled") {
+      showToast("Checkout was cancelled. Your cart is still here.");
+      openCart();
+    } else if (action === "resume") {
+      showToast("You are signed in. Review your cart, then continue to secure checkout.");
+      openCart();
+    }
   }
 })();

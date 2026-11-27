@@ -16,7 +16,14 @@ export const bookSchema = z.object({
   createdAt: z.string().optional(), updatedAt: z.string().optional(),
 });
 export type Book = z.infer<typeof bookSchema>;
-export const booksResponseSchema = z.object({ books: z.array(bookSchema) });
+export const booksResponseSchema = z.object({
+  books: z.array(bookSchema),
+  directCheckoutEnabled: z.boolean().default(false),
+});
+export const checkoutPaused = {
+  code: "DIRECT_CHECKOUT_PAUSED",
+  error: "Direct checkout is paused. The books are available on Kindle.",
+};
 
 export const addressSchema = z.object({
   line1: z.string().nullable().optional(), line2: z.string().nullable().optional(),

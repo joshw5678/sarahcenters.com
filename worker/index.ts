@@ -1,6 +1,6 @@
 import { scalarText } from "../shared/contracts.js";
 import type { Book } from "../shared/contracts.js";
-import { AppError, errorMessage, isRecord, requireRecord, parseJson as parseUnknownJson } from "../shared/contracts.js";
+import { AppError, checkoutPaused, errorMessage, isRecord, requireRecord, parseJson as parseUnknownJson } from "../shared/contracts.js";
 import type { WorkerEnv } from "./types.js";
 import {
   findBook,
@@ -377,6 +377,7 @@ async function handleAdmin(request: Request, env: WorkerEnv, url: URL) {
 async function route(request: Request, env: WorkerEnv) {
   const url = new URL(request.url);
   const { pathname } = url;
+  const directCheckoutEnabled = env.DIRECT_CHECKOUT_ENABLED === "true";
 
   if (url.hostname === "www.tartarianchronicles.com") {
     return Response.redirect(
@@ -391,7 +392,7 @@ async function route(request: Request, env: WorkerEnv) {
 
   if (pathname === "/api/books" && request.method === "GET") {
     const books = await listBooks(env, false);
-    return json({ books: books.map(publicBook) });
+    return json({ books: books.map(publicBook), directCheckoutEnabled });
   }
 
   if (pathname === "/api/content" && request.method === "GET") {
@@ -399,6 +400,7 @@ async function route(request: Request, env: WorkerEnv) {
   }
 
   if (pathname === "/api/checkout/session" && request.method === "POST") {
+    if (!directCheckoutEnabled) return json(checkoutPaused, 409);
     const session = await getCustomerSession(request, env);
     if (!session) return json({ error: "Please log in before checkout." }, 401);
     if (!session.user.emailVerified) {

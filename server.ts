@@ -10,7 +10,7 @@ import type { Request as ExpressRequest, Response, NextFunction } from "express"
 import multer from "multer";
 import Stripe from "stripe";
 import * as z from "zod";
-import { bookSchema, orderSchema, contentSchema, parseJson, requireRecord, isRecord, errorMessage, eventSchema } from "./shared/contracts.js";
+import { bookSchema, orderSchema, checkoutPaused, contentSchema, parseJson, requireRecord, isRecord, errorMessage, eventSchema } from "./shared/contracts.js";
 import type { Book, BookFormat, Order, OrderItem, SiteContent } from "./shared/contracts.js";
 type Request = ExpressRequest<Record<string, string>, unknown, unknown>;
 const storeSchema = z.object({ version: z.number().default(1), books: z.array(bookSchema).default([]), content: contentSchema.default({}), orders: z.array(orderSchema).default([]), contentUpdatedAt: z.string().optional() });
@@ -24,6 +24,7 @@ const UPLOADS_DIR = path.join(ROOT_DIR, "uploads");
 const BOOK_UPLOADS_DIR = path.join(UPLOADS_DIR, "books");
 const STORE_PATH = process.env.STORE_PATH || path.join(DATA_DIR, "store.json");
 const PORT = Number(process.env.PORT || 4242);
+const directCheckoutEnabled = process.env.DIRECT_CHECKOUT_ENABLED === "true";
 const ADMIN_COOKIE = "tc_admin";
 const ADMIN_SESSION_MS = 1000 * 60 * 60 * 12;
 const SESSION_SECRET =
@@ -612,7 +613,7 @@ app.use(express.urlencoded({ extended: false }));
 
 app.get("/api/books", async (_req: Request, res: Response) => {
   const data = await readStore();
-  res.json({ books: sortBooks(data.books).filter((book) => book.active).map(publicBook) });
+  res.json({ books: sortBooks(data.books).filter((book) => book.active).map(publicBook), directCheckoutEnabled });
 });
 
 app.get("/api/content", async (_req: Request, res: Response) => {
@@ -621,6 +622,7 @@ app.get("/api/content", async (_req: Request, res: Response) => {
 });
 
 app.post("/api/checkout/session", async (req: Request, res: Response) => {
+  if (!directCheckoutEnabled) return res.status(409).set("Cache-Control", "no-store").json(checkoutPaused);
   if (!stripe) {
     return res.status(503).json({
       error: "Stripe checkout is not configured. Set STRIPE_SECRET_KEY first.",

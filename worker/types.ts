@@ -36,6 +36,7 @@ export interface WorkerEnv {
   ADMIN_SESSION_SECRET?: string;
   PASSWORD_HASH_ITERATIONS?: string;
   PUBLIC_URL?: string;
+  DIRECT_CHECKOUT_ENABLED?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_AUTOMATIC_TAX?: string;

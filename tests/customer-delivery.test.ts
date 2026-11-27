@@ -495,6 +495,26 @@ describe("customer authentication", () => {
 });
 
 describe("checkout and Stripe fulfillment", () => {
+  it("offers Kindle and blocks new orders even for a verified reader while direct checkout is paused", async () => {
+    const catalog = await workerRequest("/api/books");
+    expect(await json(catalog, z.object({ directCheckoutEnabled: z.boolean() }))).toEqual({
+      directCheckoutEnabled: false,
+    });
+    const reader = await insertUser("kindle-reader@example.com");
+    const session = await sessionFor(reader);
+    const orderCount = () => env.DB.prepare("SELECT COUNT(*) AS count FROM orders").first<CountRow>();
+    const before = await orderCount();
+
+    const response = await workerRequest("/api/checkout/session", {
+      method: "POST", cookie: session.cookie, csrf: session.csrfToken,
+      body: { items: [{ bookId: "through", quantity: 1 }] },
+    });
+    expect(response.status).toBe(409);
+    expect(await json(response, z.object({ code: z.string() }))).toEqual({ code: "DIRECT_CHECKOUT_PAUSED" });
+    expect(await orderCount()).toEqual(before);
+    expect((await workerRequest("/api/library", { cookie: session.cookie })).status).toBe(200);
+  });
+
   it("uses server catalog pricing and rejects browser-controlled price fields", async () => {
     await ensureSeedBooks(env);
     const books = await listBooks(env);
