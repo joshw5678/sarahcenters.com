@@ -11,6 +11,7 @@ import multer from "multer";
 import Stripe from "stripe";
 import * as z from "zod";
 import { AppError, bookSchema, orderSchema, checkoutPaused, contentSchema, newsletterEmail, parseJson, requireRecord, isRecord, errorMessage, eventSchema } from "./shared/contracts.js";
+import { DEFAULT_BOOKS, DEFAULT_CONTENT, CONTENT_MAX_LENGTH } from "./shared/catalog.js";
 import type { Book, BookFormat, Order, OrderItem, SiteContent } from "./shared/contracts.js";
 type Request = ExpressRequest<Record<string, string>, unknown, unknown>;
 const storeSchema = z.object({ version: z.number().default(1), books: z.array(bookSchema).default([]), content: contentSchema.default({}), orders: z.array(orderSchema).default([]), contentUpdatedAt: z.string().optional(), newsletterSubscribers: z.array(z.string()).default([]) });
@@ -37,107 +38,6 @@ const stripe = process.env.STRIPE_SECRET_KEY
   : null;
 const PDF_ADDON_CENTS = 100;
 
-const DEFAULT_BOOKS: Book[] = [
-  {
-    id: "through",
-    slug: "through",
-    number: "1",
-    title: "Through the Veil",
-    tagline: "The hidden past will not stay buried.",
-    desc: "Step into Chris and Tina's shoes as they uncover secrets of their ancestors, discover a hidden realm, face ghosts of the past and confront demons of the present.",
-    image: "/images/opt/through-thumb.jpg",
-    priceCents: 399,
-    currency: "usd",
-    active: true,
-  },
-  {
-    id: "refuge",
-    slug: "refuge",
-    number: "2",
-    title: "The Refuge",
-    tagline: "Some secrets are worth fighting for.",
-    desc: "Aric and his allies find shelter in a hidden stronghold, but safety comes at a cost. As old enemies close in and buried truths rise to the surface, the fight for freedom becomes more dangerous than ever.",
-    image: "/images/opt/refuge-thumb.jpg",
-    priceCents: 399,
-    currency: "usd",
-    active: true,
-  },
-  {
-    id: "darkness",
-    slug: "darkness",
-    number: "3",
-    title: "Out of Darkness",
-    tagline: "Some secrets are meant to stay buried.",
-    desc: "As the shadows of the past rise, the truth becomes more dangerous than the lies. He was never meant to lead. Now he must. The fight for freedom begins where the light ends.",
-    image: "/images/opt/darkness-thumb.jpg",
-    priceCents: 499,
-    currency: "usd",
-    active: true,
-  },
-  {
-    id: "brotherhood",
-    slug: "brotherhood",
-    number: "4",
-    title: "Brotherhood",
-    tagline: "Bonds forged in truth. Loyalties tested by fire.",
-    desc: "In a world where ancient power stirs and empires collide, loyalty is the sharpest weapon-and brotherhood is the only thing worth fighting for.",
-    image: "/images/opt/brotherhood-thumb.jpg",
-    priceCents: 599,
-    currency: "usd",
-    active: true,
-  },
-  {
-    id: "silver",
-    slug: "silver",
-    number: "5",
-    title: "Silver Light",
-    tagline: "The light remembers. The future answers.",
-    desc: "A long-hidden truth comes to light. As ancient forces awaken, hope becomes the final key to a future worth fighting for.",
-    image: "/images/opt/silver-thumb.jpg",
-    priceCents: 599,
-    currency: "usd",
-    active: true,
-  },
-];
-
-// Editable site copy. Keys map to [data-content] / [data-content-placeholder]
-// hooks in index.html; the public /api/content endpoint hydrates them at load.
-const DEFAULT_CONTENT: SiteContent = {
-  "site.title": "S.E. Centers — Author of the Tartarian Chronicles",
-  "site.description":
-    "S.E. Centers, author of the Tartarian Chronicles — ebook editions of an epic saga of buried truths, ancient power, and the fight for freedom.",
-  "brand.name": "S.E. Centers",
-  "nav.books": "Books",
-  "nav.reviews": "Reviews",
-  "nav.login": "Log In",
-  "header.orderNow": "Order Now",
-  "hero.orderNow": "Order Now",
-  "hero.learnMore": "Learn More",
-  "series.title": "The Tartarian Chronicles",
-  "quote.text":
-    "A sweeping, intelligent epic with heart, mystery, and a world you’ll never want to leave.",
-  "quote.attribution": "Early Reader",
-  "newsletter.heading": "Stay in the Know",
-  "newsletter.body":
-    "Get news, exclusive content, and early updates from the world of the Tartarian Chronicles.",
-  "newsletter.placeholder": "Enter your email",
-  "newsletter.button": "Join the Journey",
-  "newsletter.confirm": "Welcome to the journey — you’re on the list.",
-  "cart.eyebrow": "Secure Checkout",
-  "cart.title": "Your Cart",
-  "cart.empty": "Your cart is empty.",
-  "cart.note": "EPUB is included. Add the PDF version for $1 per book before checkout.",
-  "cart.checkout": "Checkout Securely",
-  "footer.series": "The Series",
-  "footer.books": "Books",
-  "footer.extras": "Newsletter",
-  "footer.reviews": "Reviews",
-  "footer.library": "My Library",
-  "footer.legal": "© 2026 S.E. Centers. All rights reserved.",
-};
-
-const CONTENT_MAX_LENGTH = 2000;
-
 let storeCache: Store | null = null;
 let initPromise: Promise<void> | null = null;
 let writeChain: Promise<unknown> = Promise.resolve();
@@ -152,7 +52,7 @@ function initializedStore(): Store { if (!storeCache) throw new Error("Store is 
 function seedStore(): Store {
   const seededAt = nowIso();
   return {
-    version: 1,
+    version: 2,
     books: DEFAULT_BOOKS.map((book) => ({
       ...book,
       createdAt: seededAt,
@@ -196,6 +96,23 @@ async function ensureStore() {
       }
       if (!storeCache.content || typeof storeCache.content !== "object") {
         storeCache.content = {};
+      }
+      if (storeCache.version < 2) {
+        const oldDescriptions: Record<string, string> = {
+          "refuge": "Aric and his allies find shelter in a hidden stronghold, but safety comes at a cost. As old enemies close in and buried truths rise to the surface, the fight for freedom becomes more dangerous than ever.",
+          "darkness": "As the shadows of the past rise, the truth becomes more dangerous than the lies. He was never meant to lead. Now he must. The fight for freedom begins where the light ends.",
+          "brotherhood": "In a world where ancient power stirs and empires collide, loyalty is the sharpest weapon-and brotherhood is the only thing worth fighting for.",
+          "silver": "A long-hidden truth comes to light. As ancient forces awaken, hope becomes the final key to a future worth fighting for.",
+        };
+        for (const book of DEFAULT_BOOKS) {
+          const stored = storeCache.books.find((entry) => entry.id === book.id);
+          if (stored && stored.desc === oldDescriptions[book.id]) stored.desc = book.desc;
+          if (!stored && book.kindleOnly) storeCache.books.push({ ...book });
+        }
+        if (storeCache.content["hero.learnMore"] === "Learn More") storeCache.content["hero.learnMore"] = "Browse the series";
+        if (storeCache.content["footer.extras"] === "Extras") storeCache.content["footer.extras"] = "Newsletter";
+        storeCache.version = 2;
+        dirty = true;
       }
       for (const [key, value] of Object.entries(DEFAULT_CONTENT)) {
         if (typeof storeCache.content[key] !== "string") {
@@ -254,6 +171,7 @@ function publicBook(book: Book) {
     priceCents: book.priceCents,
     currency: book.currency,
     active: Boolean(book.active),
+    kindleOnly: Boolean(book.kindleOnly),
   };
 }
 
@@ -414,7 +332,7 @@ function normalizeCheckoutItems(rawItems: unknown, books: Book[]): CheckoutItem[
     throw new Error("Add at least one book to checkout.");
   }
 
-  const booksById = new Map(books.filter((book) => book.active).map((book) => [book.id, book]));
+  const booksById = new Map(books.filter((book) => book.active && !book.kindleOnly).map((book) => [book.id, book]));
   const merged = new Map<string, { bookId: string; includePdf: boolean; quantity: number }>();
 
   const requestedItems: unknown[] = rawItems;

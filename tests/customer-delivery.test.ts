@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import * as z from "zod";
-import { accountResponseSchema, messageResponseSchema, libraryResponseSchema, downloadResponseSchema, parseFormats } from "../shared/contracts.js";
+import { accountResponseSchema, booksResponseSchema, messageResponseSchema, libraryResponseSchema, downloadResponseSchema, parseFormats } from "../shared/contracts.js";
 import type { EmailMessage, StripeGateway, StripeSession, UserRow, PurchaseRow } from "../worker/types.js";
 import type { CountRow } from "../worker/rows.js";
 
@@ -522,6 +522,17 @@ describe("customer authentication", () => {
 });
 
 describe("checkout and Stripe fulfillment", () => {
+  it("publishes the full series and keeps the two Kindle exclusives out of direct checkout", async () => {
+    const { books } = await json(await workerRequest("/api/books"), booksResponseSchema);
+    expect(books.map((book) => book.number)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect(books.find((book) => book.id === "refuge")?.desc).toContain("Chris and Tina");
+    const kindleOnly = books.filter((book) => book.kindleOnly);
+    expect(kindleOnly.map((book) => book.title)).toEqual(["End of a Turning", "Silent Running"]);
+    for (const book of kindleOnly) {
+      expect(() => normalizeCheckoutItems([{ bookId: book.id }], books)).toThrow("unavailable");
+    }
+  });
+
   it("offers Kindle and blocks new orders even for a verified reader while direct checkout is paused", async () => {
     const catalog = await workerRequest("/api/books");
     expect(await json(catalog, z.object({ directCheckoutEnabled: z.boolean() }))).toEqual({

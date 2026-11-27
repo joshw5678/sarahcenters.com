@@ -29,6 +29,14 @@ body[data-book="brotherhood"] {
   --bg: #012257; --bg-deep: #011a43; --gold: #eabf55;
   --ink: #f4f1e6; --muted: #c3cfe7;
 }
+body[data-book="turning"] {
+  --bg: #410859; --bg-deep: #30063f; --gold: #f6c454;
+  --ink: #fff8e8; --muted: #e6d7e9;
+}
+body[data-book="silent-running"] {
+  --bg: #354e28; --bg-deep: #263d20; --gold: #ffcf68;
+  --ink: #fff9ea; --muted: #e1e9d6;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -83,6 +91,11 @@ a { color: inherit; }
 }
 .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .55s ease; }
 .scene.is-active { opacity: 1; }
+.scene--emblem img {
+  position: absolute; right: -8%; top: 12%; width: min(55vw, 50rem);
+  opacity: .16; mix-blend-mode: luminosity;
+  mask-image: radial-gradient(ellipse, black 48%, transparent 72%);
+}
 .pgroup { position: absolute; }
 .piece { position: absolute; opacity: 0; }
 
@@ -301,6 +314,14 @@ a { color: inherit; }
   z-index: 2; opacity: .94;
 }
 .car-book[data-pos="-2"]::after, .car-book[data-pos="2"]::after { opacity: .52; }
+.car-book[data-pos="-3"], .car-book[data-pos="3"] {
+  z-index: 1; opacity: .85;
+  transform: translate(-50%, -50%) translateX(-171%) scale(.46) perspective(1100px) rotateY(28deg);
+}
+.car-book[data-pos="3"] {
+  transform: translate(-50%, -50%) translateX(171%) scale(.46) perspective(1100px) rotateY(-28deg);
+}
+.car-book[data-pos="-3"]::after, .car-book[data-pos="3"]::after { opacity: .6; }
 .car-book:not([data-pos="0"]):hover::after { opacity: .14; }
 .car-book[data-pos="0"] img { animation: float 7s ease-in-out infinite alternate; }
 @keyframes float { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
@@ -392,7 +413,7 @@ main.light h1, main.light h2, main.light h3, .site-footer .brand__name { transit
 
 .rail {
   display: flex; justify-content: center; gap: clamp(.8rem, 2.4vw, 1.8rem);
-  max-width: 68rem; margin: 0 auto 2.2rem;
+  max-width: 78rem; margin: 0 auto 2.2rem;
   list-style: none; padding: 0;
 }
 .rail__book {

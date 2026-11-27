@@ -2,67 +2,13 @@ import { scalarText } from "../shared/contracts.js";
 import { AppError, errorMessage, isRecord, parseJson, cartItemSchema, booksResponseSchema, accountResponseSchema, contentResponseSchema, checkoutResponseSchema, newsletterSuccessSchema } from "../shared/contracts.js";
 import type { Book, CartItem, AccountUser, SiteContent } from "../shared/contracts.js";
 import { element, optionalElement, requestJson } from "./browser.js";
-interface HeroBook { number: string; title: string; tagline: string; desc: string; themeColor: string; image: string; priceCents: number; currency: string }
+import { DEFAULT_BOOKS } from "../shared/catalog.js";
 /* Tartarian Chronicles - carousel showcase, cart, and checkout */
 (() => {
   "use strict";
 
-  const ORDER = ["through", "refuge", "darkness", "brotherhood", "silver"];
+  const ORDER = DEFAULT_BOOKS.map((book) => book.id);
   const PDF_ADDON_CENTS = 100;
-  const HERO_BOOKS: Record<string, HeroBook> = {
-    through: {
-      number: "1",
-      title: "Through the Veil",
-      tagline: "The hidden past will not stay buried.",
-      desc: "Step into Chris and Tina's shoes as they uncover secrets of their ancestors, discover a hidden realm, face ghosts of the past and confront demons of the present.",
-      themeColor: "#1b5891",
-      image: "images/opt/through-thumb.jpg",
-      priceCents: 399,
-      currency: "usd",
-    },
-    refuge: {
-      number: "2",
-      title: "The Refuge",
-      tagline: "Some secrets are worth fighting for.",
-      desc: "Aric and his allies find shelter in a hidden stronghold, but safety comes at a cost. As old enemies close in and buried truths rise to the surface, the fight for freedom becomes more dangerous than ever.",
-      themeColor: "#77090c",
-      image: "images/opt/refuge-thumb.jpg",
-      priceCents: 399,
-      currency: "usd",
-    },
-    darkness: {
-      number: "3",
-      title: "Out of Darkness",
-      tagline: "Some secrets are meant to stay buried.",
-      desc: "As the shadows of the past rise, the truth becomes more dangerous than the lies. He was never meant to lead. Now he must. The fight for freedom begins where the light ends.",
-      themeColor: "#000000",
-      image: "images/opt/darkness-thumb.jpg",
-      priceCents: 499,
-      currency: "usd",
-    },
-    brotherhood: {
-      number: "4",
-      title: "Brotherhood",
-      tagline: "Bonds forged in truth. Loyalties tested by fire.",
-      desc: "In a world where ancient power stirs and empires collide, loyalty is the sharpest weapon-and brotherhood is the only thing worth fighting for.",
-      themeColor: "#012257",
-      image: "images/opt/brotherhood-thumb.jpg",
-      priceCents: 599,
-      currency: "usd",
-    },
-    silver: {
-      number: "5",
-      title: "Silver Light",
-      tagline: "The light remembers. The future answers.",
-      desc: "A long-hidden truth comes to light. As ancient forces awaken, hope becomes the final key to a future worth fighting for.",
-      themeColor: "#0284c0",
-      image: "images/opt/silver-thumb.jpg",
-      priceCents: 599,
-      currency: "usd",
-    },
-  };
-  function heroBook(slug: string): HeroBook { const book = HERO_BOOKS[slug]; if (!book) throw new Error("Unknown featured book."); return book; }
-  const FALLBACK_BOOKS: Book[] = ORDER.map((id) => ({ id, slug: id, active: true, ...heroBook(id) }));
   const CART_KEY = "tc_cart";
 
   const copy = element(".hero__copy", HTMLElement);
@@ -75,10 +21,18 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   const carButtons = [...document.querySelectorAll("[data-car-book]")].filter((button): button is HTMLButtonElement => button instanceof HTMLButtonElement);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const rail = optionalElement("[data-books-rail]", HTMLElement);
+  const heroOrder = element("[data-hero-order]", HTMLButtonElement);
   const heroKindle = element("[data-hero-kindle]", HTMLAnchorElement);
   const kindleLinks = new Map<string, HTMLAnchorElement>();
   rail?.querySelectorAll("a[data-kindle-book]").forEach((link) => {
     if (link instanceof HTMLAnchorElement && link.dataset.kindleBook) {
+      const release = link.dataset.releaseDate;
+      if (release) {
+        const preorder = new Date().toISOString().slice(0, 10) < release;
+        const title = DEFAULT_BOOKS.find((book) => book.id === link.dataset.kindleBook)?.title;
+        link.textContent = preorder ? "Preorder on Kindle" : "Read on Kindle";
+        if (title) link.ariaLabel = `${preorder ? "Preorder" : "Read"} ${title} on Kindle`;
+      }
       kindleLinks.set(link.dataset.kindleBook, link);
     }
   });
@@ -92,10 +46,10 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   const toast = optionalElement("[data-toast]", HTMLElement);
   const accountLink = optionalElement("[data-account-link]", HTMLAnchorElement);
 
-  let index = Math.max(0, ORDER.indexOf(document.body.dataset.book || "silver"));
+  let index = Math.max(0, ORDER.indexOf(document.body.dataset.book || ""));
   let swapTimer = 0;
   let enterTimer = 0;
-  let catalog: Book[] = [...FALLBACK_BOOKS];
+  let catalog: Book[] = [...DEFAULT_BOOKS];
   let apiCatalogLoaded = false;
   let directCheckoutEnabled = false;
   let cart = loadCart();
@@ -108,15 +62,21 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   function layoutCarousel() {
     carButtons.forEach((btn) => {
       const i = ORDER.indexOf(btn.dataset.carBook || "");
-      let off = (((i - index) % 5) + 5) % 5;
-      if (off > 2) off -= 5;
+      let off = (i - index + ORDER.length) % ORDER.length;
+      if (off > Math.floor(ORDER.length / 2)) off -= ORDER.length;
       btn.dataset.pos = scalarText(off);
       btn.setAttribute("aria-pressed", scalarText(off === 0));
     });
   }
 
-  function applyContent(slug: string) {
-    const book = heroBook(slug);
+  function applyContent(slug: string | undefined) {
+    if (!slug) return;
+    const available = catalog.find((entry) => entry.id === slug);
+    const book = available || DEFAULT_BOOKS.find((entry) => entry.id === slug);
+    if (!book) return;
+    const canOrder = directCheckoutEnabled && Boolean(available?.active && !available.kindleOnly);
+    heroOrder.hidden = !canOrder;
+    heroKindle.hidden = canOrder;
     const kindle = kindleLinks.get(slug);
     if (kindle) {
       heroKindle.href = kindle.href;
@@ -130,11 +90,11 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   }
 
   function switchBook(slug: string | undefined) {
-    if (!slug || slug === ORDER[index] || !HERO_BOOKS[slug]) return;
+    if (!slug || slug === ORDER[index] || !ORDER.includes(slug)) return;
     index = ORDER.indexOf(slug);
 
     document.body.dataset.book = slug;
-    if (themeMeta) themeMeta.content = heroBook(slug).themeColor;
+    if (themeMeta) themeMeta.content = getComputedStyle(document.body).getPropertyValue("--bg").trim();
     Object.values(scenes).forEach((scene) => scene.classList.remove("is-active"));
     scenes[slug]?.classList.add("is-active");
     layoutCarousel();
@@ -156,7 +116,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
     }, 330);
   }
 
-  const step = (dir: number) => switchBook(ORDER[(index + dir + 5) % 5]);
+  const step = (dir: number) => switchBook(ORDER[(index + dir + ORDER.length) % ORDER.length]);
 
   function loadCart(): CartItem[] {
     try {
@@ -193,7 +153,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   function findBook(bookId: string) {
     const fromApi = catalog.find((book) => book.id === bookId && book.active !== false);
     if (fromApi) return fromApi;
-    return apiCatalogLoaded ? null : FALLBACK_BOOKS.find((book) => book.id === bookId);
+    return apiCatalogLoaded ? null : DEFAULT_BOOKS.find((book) => book.id === bookId);
   }
 
   function itemUnitCents(book: Book | undefined | null, item: CartItem) {
@@ -228,8 +188,8 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
 
   function addToCart(bookId: string | undefined, quantity = 1) {
     const book = bookId ? findBook(bookId) : null;
-    if (!book) {
-      showToast("That book is not available right now.");
+    if (!book || book.kindleOnly) {
+      showToast("That book is not available for direct purchase.");
       return;
     }
 
@@ -309,7 +269,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
 
       li.append(img, caption, title);
       rail.append(li);
-      if (!directCheckoutEnabled) {
+      if (!directCheckoutEnabled || book.kindleOnly) {
         li.append(kindleLinkForBook(book));
         return;
       }
@@ -335,7 +295,10 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   function renderCart() {
     if (!cartItems || !cartEmpty || !cartSubtotal || !cartCount || !checkoutButton) return;
 
-    const availableItems = cart.filter((item) => findBook(item.bookId));
+    const availableItems = cart.filter((item) => {
+      const book = findBook(item.bookId);
+      return book && !book.kindleOnly;
+    });
     if (availableItems.length !== cart.length) {
       cart = availableItems;
       saveCart();
@@ -438,6 +401,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
         renderCart();
         handleCheckoutReturn();
       }
+      applyContent(ORDER[index]);
     } catch {
       apiCatalogLoaded = false;
     }
@@ -542,7 +506,7 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   });
   if (cartBackdrop) cartBackdrop.addEventListener("click", closeCart);
   if (checkoutButton) checkoutButton.addEventListener("click", checkout);
-  element("[data-hero-order]", HTMLButtonElement).addEventListener("click", () => {
+  heroOrder.addEventListener("click", () => {
     addToCart(ORDER[index]);
   });
   document.addEventListener("keydown", (event) => {

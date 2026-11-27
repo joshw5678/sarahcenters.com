@@ -10,6 +10,7 @@ export const bookSchema = z.object({
   id: z.string(), slug: z.string(), number: z.string(), title: z.string(),
   tagline: z.string(), desc: z.string(), image: z.string(),
   priceCents: z.number().int().nonnegative(), currency: z.string(), active: z.boolean(),
+  kindleOnly: z.boolean().optional(),
   stripeEpubPriceId: z.string().nullable().optional(),
   stripeEpubPdfPriceId: z.string().nullable().optional(),
   epubKey: z.string().nullable().optional(), pdfKey: z.string().nullable().optional(),

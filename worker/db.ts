@@ -5,7 +5,7 @@ import type { Book, Order } from "../shared/contracts.js";
 import type { BookRow, OrderRow, CountRow, ContentRow } from "./rows.js";
 import { parseJson as parseUnknownJson } from "../shared/contracts.js";
 import type { WorkerEnv } from "./types.js";
-import { CONTENT_MAX_LENGTH, DEFAULT_BOOKS, DEFAULT_CONTENT } from "./catalog.js";
+import { CONTENT_MAX_LENGTH, DEFAULT_BOOKS, DEFAULT_CONTENT } from "../shared/catalog.js";
 
 function parseJson<T>(value: string | null, schema: z.ZodType<T>, fallback: T): T {
   if (!value) return fallback;
@@ -32,6 +32,7 @@ export function rowToBook(row: BookRow | null): Book | null {
     priceCents: row.price_cents,
     currency: row.currency,
     active: Boolean(row.active),
+    kindleOnly: Boolean(row.kindle_only),
     stripeEpubPriceId: row.stripe_epub_price_id || null,
     stripeEpubPdfPriceId: row.stripe_epub_pdf_price_id || null,
     epubKey: row.epub_r2_key || null,
@@ -79,13 +80,18 @@ export async function ensureSeedBooks(env: WorkerEnv) {
   if (Number(row?.count || 0) > 0) return;
 
   const timestamp = new Date().toISOString();
-  const statements = DEFAULT_BOOKS.map((book) =>
-    env.DB.prepare(
+  const fileStems: Record<string, string> = {
+    through: "through-the-veil", refuge: "the-refuge", darkness: "out-of-darkness",
+    brotherhood: "brotherhood", silver: "silver-light",
+  };
+  const statements = DEFAULT_BOOKS.map((book) => {
+    const stem = fileStems[book.id];
+    return env.DB.prepare(
       `INSERT OR IGNORE INTO books
        (id, slug, number, title, tagline, description, image_url, price_cents,
-        currency, active, stripe_epub_price_id, stripe_epub_pdf_price_id,
+        currency, active, kindle_only, stripe_epub_price_id, stripe_epub_pdf_price_id,
         epub_r2_key, pdf_r2_key, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       book.id,
       book.slug,
@@ -97,14 +103,15 @@ export async function ensureSeedBooks(env: WorkerEnv) {
       book.priceCents,
       book.currency,
       book.active ? 1 : 0,
+      book.kindleOnly ? 1 : 0,
       book.stripeEpubPriceId || null,
       book.stripeEpubPdfPriceId || null,
-      book.epubKey,
-      book.pdfKey,
+      stem ? `books/${book.id}/${stem}.epub` : null,
+      stem ? `books/${book.id}/${stem}.pdf` : null,
       timestamp,
       timestamp
-    )
-  );
+    );
+  });
   await env.DB.batch(statements);
 }
 

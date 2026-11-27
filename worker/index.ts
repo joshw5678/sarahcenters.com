@@ -63,6 +63,7 @@ function publicBook(book: Book) {
     priceCents: book.priceCents,
     currency: book.currency,
     active: Boolean(book.active),
+    kindleOnly: Boolean(book.kindleOnly),
   };
 }
 

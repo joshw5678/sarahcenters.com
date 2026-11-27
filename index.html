@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S.E. Centers — Author of the Tartarian Chronicles</title>
 <meta name="description" content="S.E. Centers, author of the Tartarian Chronicles — ebook editions of an epic saga of buried truths, ancient power, and the fight for freedom.">
-<meta name="theme-color" content="#0284c0">
+<meta name="theme-color" content="#410859">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="src/styles.css">
 <script src="src/main.js" defer></script>
 </head>
-<body data-book="silver">
+<body data-book="turning">
 
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="orn" viewBox="0 0 56 24">
@@ -96,10 +96,16 @@
       <img class="piece piece--mtn anim-rise" data-src="images/opt/p-brotherhood-mtn.jpg" alt="" decoding="async" style="--d:.05s">
       <img class="piece piece--dragon anim-fly" data-src="images/opt/p-brotherhood-dragon.jpg" alt="" decoding="async" style="--d:.5s">
     </div>
-    <div class="scene scene--silver is-active" data-scene="silver">
-      <img class="piece piece--ring anim-spin" src="images/opt/p-silver-ring.jpg" alt="" decoding="async" fetchpriority="high" style="--d:0s">
-      <img class="piece piece--sparka anim-pop" src="images/opt/p-silver-sparka.jpg" alt="" decoding="async" style="--d:.4s">
-      <img class="piece piece--sparkb anim-pop" src="images/opt/p-silver-sparkb.jpg" alt="" decoding="async" style="--d:.6s">
+    <div class="scene scene--silver" data-scene="silver">
+      <img class="piece piece--ring anim-spin" data-src="images/opt/p-silver-ring.jpg" alt="" decoding="async" style="--d:0s">
+      <img class="piece piece--sparka anim-pop" data-src="images/opt/p-silver-sparka.jpg" alt="" decoding="async" style="--d:.4s">
+      <img class="piece piece--sparkb anim-pop" data-src="images/opt/p-silver-sparkb.jpg" alt="" decoding="async" style="--d:.6s">
+    </div>
+    <div class="scene scene--emblem is-active" data-scene="turning">
+      <img src="images/opt/turning-crown.jpg" alt="" decoding="async">
+    </div>
+    <div class="scene scene--emblem" data-scene="silent-running">
+      <img data-src="images/opt/running-emblem.jpg" alt="" decoding="async">
     </div>
   </div>
 
@@ -128,36 +134,43 @@
       <button class="car-nav car-nav--prev" type="button" aria-label="Previous book">
         <svg width="22" height="22"><use href="#i-chev"/></svg>
       </button>
-      <div class="carousel__stage" role="group" aria-roledescription="carousel" aria-label="The five books of the Tartarian Chronicles">
-        <button class="car-book" type="button" data-car-book="through" aria-pressed="false">
+      <div class="carousel__stage" role="group" aria-roledescription="carousel" aria-label="The seven books of the Tartarian Chronicles">
+        <button class="car-book" type="button" data-car-book="through" data-pos="2" aria-pressed="false">
           <img src="images/opt/through-thumb.jpg"
                srcset="images/opt/through-thumb.jpg 340w, images/opt/through-hero.jpg 943w"
                sizes="(max-width: 700px) 44vw, 260px"
                width="943" height="1500" decoding="async" alt="Book 1: Through the Veil">
         </button>
-        <button class="car-book" type="button" data-car-book="refuge" aria-pressed="false">
+        <button class="car-book" type="button" data-car-book="refuge" data-pos="3" aria-pressed="false">
           <img src="images/opt/refuge-thumb.jpg"
                srcset="images/opt/refuge-thumb.jpg 340w, images/opt/refuge-hero.jpg 943w"
                sizes="(max-width: 700px) 44vw, 260px"
                width="943" height="1500" decoding="async" alt="Book 2: The Refuge">
         </button>
-        <button class="car-book" type="button" data-car-book="darkness" aria-pressed="false">
+        <button class="car-book" type="button" data-car-book="darkness" data-pos="-3" aria-pressed="false">
           <img src="images/opt/darkness-thumb.jpg"
                srcset="images/opt/darkness-thumb.jpg 340w, images/opt/darkness-hero.jpg 943w"
                sizes="(max-width: 700px) 44vw, 260px"
                width="943" height="1500" decoding="async" alt="Book 3: Out of Darkness">
         </button>
-        <button class="car-book" type="button" data-car-book="brotherhood" aria-pressed="false">
+        <button class="car-book" type="button" data-car-book="brotherhood" data-pos="-2" aria-pressed="false">
           <img src="images/opt/brotherhood-thumb.jpg"
                srcset="images/opt/brotherhood-thumb.jpg 340w, images/opt/brotherhood-hero.jpg 943w"
                sizes="(max-width: 700px) 44vw, 260px"
                width="943" height="1500" decoding="async" alt="Book 4: Brotherhood">
         </button>
-        <button class="car-book" type="button" data-car-book="silver" aria-pressed="true">
+        <button class="car-book" type="button" data-car-book="silver" data-pos="-1" aria-pressed="false">
           <img src="images/opt/silver-thumb.jpg"
                srcset="images/opt/silver-thumb.jpg 340w, images/opt/silver-hero.jpg 943w"
                sizes="(max-width: 700px) 44vw, 260px"
-               width="943" height="1500" decoding="async" fetchpriority="high" alt="Book 5: Silver Light">
+               width="943" height="1500" decoding="async" alt="Book 5: Silver Light">
+        </button>
+        <button class="car-book" type="button" data-car-book="turning" data-pos="0" aria-pressed="true">
+          <img src="images/opt/turning-thumb.jpg" srcset="images/opt/turning-thumb.jpg 340w, images/opt/turning-hero.jpg 943w"
+               sizes="(max-width: 700px) 44vw, 260px" width="943" height="1500" fetchpriority="high" decoding="async" alt="Book 6: End of a Turning">
+        </button>
+        <button class="car-book" type="button" data-car-book="silent-running" data-pos="1" aria-pressed="false">
+          <img src="images/opt/silent-running.jpg" width="314" height="500" decoding="async" alt="Book 7: Silent Running">
         </button>
       </div>
       <button class="car-nav car-nav--next" type="button" aria-label="Next book">
@@ -166,15 +179,15 @@
     </div>
 
     <div class="hero__copy" aria-live="polite">
-      <p class="eyebrow" data-stagger style="--i:0">Book <span data-field="number">5</span></p>
-      <h1 class="hero__title" data-field="title" data-stagger style="--i:1">Silver Light</h1>
+      <p class="eyebrow" data-stagger style="--i:0">Book <span data-field="number">6</span></p>
+      <h1 class="hero__title" data-field="title" data-stagger style="--i:1">End of a Turning</h1>
       <svg class="ornament" width="56" height="24" data-stagger style="--i:2" aria-hidden="true"><use href="#orn"/></svg>
-      <p class="tagline" data-field="tagline" data-stagger style="--i:3">The light remembers. The future answers.</p>
-      <p class="desc" data-field="desc" data-stagger style="--i:4">A long-hidden truth comes to light. As ancient forces awaken, hope becomes the final key to a future worth fighting for.</p>
+      <p class="tagline" data-field="tagline" data-stagger style="--i:3">The Winter Solstice War approaches.</p>
+      <p class="desc" data-field="desc" data-stagger style="--i:4">The Red Tartarians face a devastating loss. As the Sixteen Kingdoms rally behind a High King for the first time in a thousand years, followers of the Light in both realms prepare to confront the powers of Darkness.</p>
       <div class="hero__cta" data-stagger style="--i:5">
-        <a class="btn btn--solid" href="https://www.amazon.com/dp/B0H422W79Y" data-hero-kindle data-kindle-only aria-label="Read Silver Light on Kindle">Read on Kindle</a>
-        <button class="btn btn--solid" type="button" data-hero-order data-direct-only data-content="hero.orderNow" hidden>Order Now</button>
-        <a class="btn btn--outline" href="#books" data-content="hero.learnMore">Learn More</a>
+        <a class="btn btn--solid" href="https://www.amazon.com/dp/B0HHXYPYV2" data-hero-kindle aria-label="Read End of a Turning on Kindle">Read on Kindle</a>
+        <button class="btn btn--solid" type="button" data-hero-order data-content="hero.orderNow" hidden>Order Now</button>
+        <a class="btn btn--outline" href="#books" data-content="hero.learnMore">Browse the series</a>
       </div>
     </div>
   </section>
@@ -183,7 +196,7 @@
 <main class="light">
   <section class="series" id="books">
     <h2 class="section-title"><span class="dot">·</span> <span data-content="series.title">The Tartarian Chronicles</span> <span class="dot">·</span></h2>
-    <ul class="rail" aria-label="The five books of the series" data-books-rail>
+    <ul class="rail" aria-label="The seven books of the series" data-books-rail>
       <li class="rail__book" data-book-id="through">
         <img src="images/opt/through-thumb.jpg" width="340" height="543" loading="lazy" decoding="async"
              alt="Through the Veil — Book 1">
@@ -218,6 +231,18 @@
         <span class="rail__caption">Book 5</span>
         <strong class="rail__title">Silver Light</strong>
         <a class="btn btn--solid btn--sm rail__cart" data-kindle-book="silver" href="https://www.amazon.com/dp/B0H422W79Y" aria-label="Read Silver Light on Kindle">Read on Kindle</a>
+      </li>
+      <li class="rail__book" data-book-id="turning">
+        <img src="images/opt/turning-thumb.jpg" width="340" height="541" loading="lazy" decoding="async" alt="End of a Turning — Book 6">
+        <span class="rail__caption">Book 6</span>
+        <strong class="rail__title">End of a Turning</strong>
+        <a class="btn btn--solid btn--sm rail__cart" data-kindle-book="turning" href="https://www.amazon.com/dp/B0HHXYPYV2" aria-label="Read End of a Turning on Kindle">Read on Kindle</a>
+      </li>
+      <li class="rail__book" data-book-id="silent-running">
+        <img src="images/opt/silent-running.jpg" width="314" height="500" loading="lazy" decoding="async" alt="Silent Running — Book 7">
+        <span class="rail__caption">Book 7</span>
+        <strong class="rail__title">Silent Running</strong>
+        <a class="btn btn--solid btn--sm rail__cart" data-kindle-book="silent-running" data-release-date="2027-12-17" href="https://www.amazon.com/dp/B0HCKTT1DR" aria-label="View Silent Running on Kindle">View on Kindle</a>
       </li>
     </ul>
   </section>

@@ -55,7 +55,7 @@ export function normalizeCheckoutItems(rawItems: unknown, books: Book[]): Checko
   }
 
   const available = new Map(
-    books.filter((book) => book.active).map((book) => [book.id, book])
+    books.filter((book) => book.active && !book.kindleOnly).map((book) => [book.id, book])
   );
   const quantities = new Map<string, { bookId: string; includePdf: boolean; quantity: number }>();
   const requestedItems: unknown[] = rawItems;

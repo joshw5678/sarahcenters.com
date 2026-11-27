@@ -1,6 +1,7 @@
 export interface BookRow {
   id: string; slug: string; number: string; title: string; tagline: string;
   description: string; image_url: string; price_cents: number; currency: string; active: number;
+  kindle_only: number;
   stripe_epub_price_id: string | null; stripe_epub_pdf_price_id: string | null;
   epub_r2_key: string | null; pdf_r2_key: string | null; created_at: string; updated_at: string;
 }
