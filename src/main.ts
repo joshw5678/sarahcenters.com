@@ -45,6 +45,7 @@ import { DEFAULT_BOOKS } from "../shared/catalog.js";
   const checkoutButton = optionalElement("[data-checkout]", HTMLButtonElement);
   const toast = optionalElement("[data-toast]", HTMLElement);
   const accountLink = optionalElement("[data-account-link]", HTMLAnchorElement);
+  const libraryLink = element("[data-library-link]", HTMLAnchorElement);
 
   let index = Math.max(0, ORDER.indexOf(document.body.dataset.book || ""));
   let swapTimer = 0;
@@ -402,6 +403,7 @@ import { DEFAULT_BOOKS } from "../shared/catalog.js";
         handleCheckoutReturn();
       }
       applyContent(ORDER[index]);
+      updateAccountLink();
     } catch {
       apiCatalogLoaded = false;
     }
@@ -514,7 +516,10 @@ import { DEFAULT_BOOKS } from "../shared/catalog.js";
   });
 
   function updateAccountLink() {
+    const showAccount = directCheckoutEnabled || account !== null;
+    libraryLink.hidden = !showAccount;
     if (!accountLink) return;
+    accountLink.hidden = !showAccount;
     if (account) {
       accountLink.textContent = "My Library";
       accountLink.href = "/library.html";

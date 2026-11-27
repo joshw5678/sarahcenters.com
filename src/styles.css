@@ -410,6 +410,7 @@ main.light h1, main.light h2, main.light h3, .site-footer .brand__name { transit
   margin-bottom: 2rem;
 }
 .section-title .dot { letter-spacing: 0; }
+.series__availability { margin: -1.2rem auto 1.8rem; color: var(--muted); }
 
 .rail {
   display: flex; justify-content: center; gap: clamp(.8rem, 2.4vw, 1.8rem);
@@ -1178,7 +1179,9 @@ body.cart-open .cart-panel { transform: translateX(0); visibility: visible; }
   .book-form { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 520px) {
-  .header-actions .btn { display: none; }
+  .site-header { gap: .7rem; }
+  .header-actions .btn[data-direct-only] { display: none; }
+  .header-actions .btn[data-kindle-only] { padding-inline: .85rem; letter-spacing: .13em; white-space: nowrap; }
   .quote__mark { position: static; display: block; transform: none; margin-bottom: -1.4rem; }
   .newsletter__form input { min-width: 0; width: 100%; }
   .newsletter__form { width: 100%; }

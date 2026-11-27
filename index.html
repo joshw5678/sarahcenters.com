@@ -117,7 +117,7 @@
     <nav class="site-nav" aria-label="Primary">
       <a href="#books" data-content="nav.books">Books</a>
       <a href="#reviews" data-content="nav.reviews">Reviews</a>
-      <a href="/login.html" data-account-link data-content="nav.login">Log In</a>
+      <a href="/login.html" data-account-link data-content="nav.login" hidden>Log In</a>
     </nav>
     <div class="header-actions">
       <a class="btn btn--solid btn--sm" href="https://www.amazon.com/dp/B0DCGPWH3B?binding=kindle_edition" data-kindle-only>Kindle Series</a>
@@ -196,6 +196,7 @@
 <main class="light">
   <section class="series" id="books">
     <h2 class="section-title"><span class="dot">·</span> <span data-content="series.title">The Tartarian Chronicles</span> <span class="dot">·</span></h2>
+    <p class="series__availability" data-kindle-only>Buy on Amazon and read in your <a href="https://read.amazon.com/">Kindle library</a>.</p>
     <ul class="rail" aria-label="The seven books of the series" data-books-rail>
       <li class="rail__book" data-book-id="through">
         <img src="images/opt/through-thumb.jpg" width="340" height="543" loading="lazy" decoding="async"
@@ -308,7 +309,7 @@
     <a href="#books" data-content="footer.books">Books</a>
     <a href="#extras" data-content="footer.extras">Newsletter</a>
     <a href="#reviews" data-content="footer.reviews">Reviews</a>
-    <a href="/library.html" data-content="footer.library">My Library</a>
+    <a href="/library.html" data-library-link data-content="footer.library" hidden>My Library</a>
   </nav>
   <div class="site-footer__social">
     <a href="#extras" aria-label="Newsletter"><svg width="20" height="20"><use href="#i-envelope"/></svg></a>
