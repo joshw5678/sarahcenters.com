@@ -120,20 +120,7 @@ export function passwordIterations(env: Pick<WorkerEnv, "PASSWORD_HASH_ITERATION
     : DEFAULT_PBKDF2_ITERATIONS;
 }
 
-export function normalizeEmail(value: unknown) {
-  const email = scalarText(value || "").trim().normalize("NFKC").toLowerCase();
-  if (
-    email.length < 3 ||
-    email.length > 254 ||
-    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(email)
-  ) {
-    const error = new AppError("Enter a valid email address.");
-    error.status = 400;
-    error.expose = true;
-    throw error;
-  }
-  return email;
-}
+export { normalizeEmail } from "../shared/contracts.js";
 
 export function validatePassword(password: unknown, email = "") {
   const value = scalarText(password || "");

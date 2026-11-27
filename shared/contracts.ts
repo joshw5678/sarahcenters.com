@@ -82,6 +82,7 @@ export const checkoutStatusSchema = z.object({
 });
 export const checkoutResponseSchema = z.object({ url: z.string(), orderId: z.string() });
 export const downloadResponseSchema = z.object({ url: z.string(), expiresAt: z.string() });
+export const newsletterSuccessSchema = z.object({ ok: z.literal(true) });
 export const contentResponseSchema = z.object({ content: contentSchema });
 export const cartItemSchema = z.object({
   bookId: z.string(), quantity: z.number().int().min(1).max(99), includePdf: z.boolean(),
@@ -123,6 +124,26 @@ export class AppError extends Error {
 export function requireRecord(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) throw new AppError("Request body must be a JSON object.", 400);
   return value;
+}
+
+export function normalizeEmail(value: unknown) {
+  const email = scalarText(value || "").trim().normalize("NFKC").toLowerCase();
+  if (
+    email.length < 3 ||
+    email.length > 254 ||
+    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(email)
+  ) {
+    const error = new AppError("Enter a valid email address.");
+    error.status = 400;
+    error.expose = true;
+    throw error;
+  }
+  return email;
+}
+
+export function newsletterEmail(body: unknown): string {
+  if (!isRecord(body) || typeof body.email !== "string") throw new AppError("Enter a valid email address.", 400);
+  return normalizeEmail(body.email);
 }
 
 export function parseFormats(value: unknown): BookFormat[] {

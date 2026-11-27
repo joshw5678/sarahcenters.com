@@ -1,6 +1,6 @@
 import { scalarText } from "../shared/contracts.js";
 import type { Book } from "../shared/contracts.js";
-import { AppError, checkoutPaused, errorMessage, isRecord, requireRecord, parseJson as parseUnknownJson } from "../shared/contracts.js";
+import { AppError, checkoutPaused, errorMessage, isRecord, newsletterEmail, requireRecord, parseJson as parseUnknownJson } from "../shared/contracts.js";
 import type { WorkerEnv } from "./types.js";
 import {
   findBook,
@@ -31,6 +31,7 @@ import {
 import { handleAccountRequest } from "./accounts.js";
 import { handleLibraryRequest } from "./library.js";
 import {
+  enforceRateLimit,
   getCustomerSession,
   requireCsrf,
   safeReturnPath,
@@ -67,19 +68,16 @@ function publicBook(book: Book) {
 
 
 
-async function readJson(request: Request): Promise<unknown> {
+async function readText(request: Request, limit: number): Promise<string> {
   const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > MAX_JSON_BYTES) {
-    const error = new AppError("Request body is too large.");
-    error.status = 413;
-    throw error;
-  }
-  const body = await request.text();
-  if (new TextEncoder().encode(body).byteLength > MAX_JSON_BYTES) {
-    const error = new AppError("Request body is too large.");
-    error.status = 413;
-    throw error;
-  }
+  if (declaredLength > limit) throw new AppError("Request body is too large.", 413);
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > limit) throw new AppError("Request body is too large.", 413);
+  return new TextDecoder().decode(bytes);
+}
+
+async function readJson(request: Request, limit = MAX_JSON_BYTES): Promise<unknown> {
+  const body = await readText(request, limit);
   try {
     return body ? parseUnknownJson(body) : {};
   } catch {
@@ -397,6 +395,25 @@ async function route(request: Request, env: WorkerEnv) {
 
   if (pathname === "/api/content" && request.method === "GET") {
     return json({ content: await getContentMap(env) });
+  }
+
+  if (pathname === "/api/newsletter" && request.method === "POST") {
+    if (!hasValidOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+    const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+    if (type !== "application/json" && type !== "application/x-www-form-urlencoded") {
+      return json({ error: "Submit an email address using the signup form." }, 415);
+    }
+    const body: unknown = type === "application/json"
+      ? await readJson(request, 2048)
+      : { email: new URLSearchParams(await readText(request, 2048)).get("email") };
+    const email = newsletterEmail(body);
+    await enforceRateLimit(request, env, "newsletter", "", { limit: 30 });
+    await env.DB.prepare(
+      "INSERT INTO newsletter_subscribers (email) VALUES (?) ON CONFLICT(email) DO NOTHING"
+    ).bind(email).run();
+    return request.headers.get("accept")?.includes("text/html")
+      ? Response.redirect(new URL("/#newsletter-subscribed", url).href, 303)
+      : json({ ok: true });
   }
 
   if (pathname === "/api/checkout/session" && request.method === "POST") {

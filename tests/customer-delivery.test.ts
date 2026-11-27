@@ -160,6 +160,33 @@ async function insertPurchase(userId: string, bookId = "through", formats = ["ep
   return purchaseId;
 }
 
+describe("newsletter signup", () => {
+  it("saves one address across retries and works without JavaScript", async () => {
+    const send = (email: string) => workerRequest("/api/newsletter", { method: "POST", body: { email } });
+    const first = await send(" Reader+Books@Example.com ");
+    const duplicate = await send("reader+books@example.com");
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({ ok: true });
+    expect(await duplicate.json()).toEqual({ ok: true });
+    const native = await workerExports.default.fetch(new Request(ORIGIN + "/api/newsletter", {
+      method: "POST", headers: { Accept: "text/html", Origin: ORIGIN },
+      body: new URLSearchParams({ email: "native@example.com" }), redirect: "manual",
+    }));
+    expect(native.status).toBe(303);
+    expect(native.headers.get("Location")).toBe(ORIGIN + "/#newsletter-subscribed");
+    const saved = await env.DB.prepare("SELECT email FROM newsletter_subscribers ORDER BY email").all();
+    expect(saved.results).toEqual([{ email: "native@example.com" }, { email: "reader+books@example.com" }]);
+  });
+
+  it("rejects an invalid address and keeps the subscriber list private", async () => {
+    const invalid = await workerRequest("/api/newsletter", { method: "POST", body: { email: "invalid" } });
+    expect(invalid.status).toBe(400);
+    expect((await workerRequest("/api/newsletter")).status).toBe(404);
+    const saved = await env.DB.prepare("SELECT COUNT(*) AS count FROM newsletter_subscribers").first<CountRow>();
+    expect(saved?.count).toBe(0);
+  });
+});
+
 describe("customer authentication", () => {
   it.each([
     ["null body", null],

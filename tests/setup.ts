@@ -6,6 +6,7 @@ beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
   await env.DB.batch(
     [
+      "newsletter_subscribers",
       "email_deliveries",
       "download_grants",
       "purchase_claim_tokens",

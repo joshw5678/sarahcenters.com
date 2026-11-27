@@ -1,5 +1,5 @@
 import { scalarText } from "../shared/contracts.js";
-import { AppError, errorMessage, isRecord, parseJson, cartItemSchema, booksResponseSchema, accountResponseSchema, contentResponseSchema, checkoutResponseSchema } from "../shared/contracts.js";
+import { AppError, errorMessage, isRecord, parseJson, cartItemSchema, booksResponseSchema, accountResponseSchema, contentResponseSchema, checkoutResponseSchema, newsletterSuccessSchema } from "../shared/contracts.js";
 import type { Book, CartItem, AccountUser, SiteContent } from "../shared/contracts.js";
 import { element, optionalElement, requestJson } from "./browser.js";
 interface HeroBook { number: string; title: string; tagline: string; desc: string; themeColor: string; image: string; priceCents: number; currency: string }
@@ -643,19 +643,29 @@ interface HeroBook { number: string; title: string; tagline: string; desc: strin
   });
 
   const form = element(".newsletter__form", HTMLFormElement);
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const button = element("button[type=submit]", HTMLButtonElement, form);
+    if (button.disabled || !form.reportValidity()) return;
     const email = element("input[type=email]", HTMLInputElement, form);
-    if (!email.checkValidity()) {
-      email.reportValidity();
-      return;
+    const errorLine = element(".newsletter__error", HTMLElement, form);
+    button.disabled = true;
+    errorLine.hidden = true;
+    try {
+      await requestJson(form.action, newsletterSuccessSchema, {
+        method: "POST", body: new URLSearchParams({ email: email.value }),
+      });
+      const confirmation = element("#newsletter-subscribed", HTMLElement);
+      form.hidden = true;
+      confirmation.dataset.saved = "true";
+      confirmation.focus();
+    } catch (error) {
+      errorLine.textContent = error instanceof AppError && error.status < 500
+        ? error.message : "We couldn’t save your email. Please try again.";
+      errorLine.hidden = false;
+    } finally {
+      button.disabled = false;
     }
-    const confirm = document.createElement("p");
-    confirm.className = "newsletter__confirm";
-    confirm.setAttribute("role", "status");
-    confirm.textContent =
-      siteContent["newsletter.confirm"] || "Welcome to the journey - you're on the list.";
-    form.replaceWith(confirm);
   });
 
   function handleCheckoutReturn() {

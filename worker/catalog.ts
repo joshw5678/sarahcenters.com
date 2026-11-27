@@ -31,7 +31,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   "cart.checkout": "Checkout Securely",
   "footer.series": "The Series",
   "footer.books": "Books",
-  "footer.extras": "Extras",
+  "footer.extras": "Newsletter",
   "footer.reviews": "Reviews",
   "footer.library": "My Library",
   "footer.legal": "© 2026 S.E. Centers. All rights reserved.",

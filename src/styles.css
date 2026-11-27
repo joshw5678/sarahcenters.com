@@ -1067,6 +1067,9 @@ body.cart-open .cart-panel { transform: translateX(0); visibility: visible; }
   background: #ffffff; border: 1px solid #d9cfb9; border-radius: 3px;
 }
 .newsletter__form input::placeholder { color: #6b7280; }
+.newsletter__confirm:not(:target):not([data-saved]),
+.newsletter__confirm:target + .newsletter__form { display: none; }
+.newsletter .newsletter__error { flex-basis: 100%; color: #892a24; }
 .newsletter__confirm {
   font-family: Oswald, sans-serif; letter-spacing: .2em; text-transform: uppercase;
   color: var(--gold); margin: 0; padding: .8rem 0;

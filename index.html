@@ -238,10 +238,12 @@
         <p data-content="newsletter.body">Get news, exclusive content, and early updates from the world of the Tartarian Chronicles.</p>
       </div>
     </div>
-    <form class="newsletter__form" novalidate>
+    <p id="newsletter-subscribed" class="newsletter__confirm" data-content="newsletter.confirm" role="status" tabindex="-1">Welcome to the journey — you’re on the list.</p>
+    <form class="newsletter__form" action="/api/newsletter" method="post">
       <label class="sr-only" for="email">Email address</label>
-      <input id="email" name="email" type="email" autocomplete="email" required placeholder="Enter your email" data-content-placeholder="newsletter.placeholder">
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="Enter your email" data-content-placeholder="newsletter.placeholder">
       <button class="btn btn--solid" type="submit" data-content="newsletter.button">Join the Journey</button>
+      <p class="newsletter__error" role="alert" hidden></p>
     </form>
   </section>
 </main>
@@ -279,7 +281,7 @@
   <nav class="site-footer__nav" aria-label="Footer">
     <a href="#top" data-content="footer.series">The Series</a>
     <a href="#books" data-content="footer.books">Books</a>
-    <a href="#extras" data-content="footer.extras">Extras</a>
+    <a href="#extras" data-content="footer.extras">Newsletter</a>
     <a href="#reviews" data-content="footer.reviews">Reviews</a>
     <a href="/library.html" data-content="footer.library">My Library</a>
   </nav>

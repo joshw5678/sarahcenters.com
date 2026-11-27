@@ -10,10 +10,10 @@ import type { Request as ExpressRequest, Response, NextFunction } from "express"
 import multer from "multer";
 import Stripe from "stripe";
 import * as z from "zod";
-import { bookSchema, orderSchema, checkoutPaused, contentSchema, parseJson, requireRecord, isRecord, errorMessage, eventSchema } from "./shared/contracts.js";
+import { AppError, bookSchema, orderSchema, checkoutPaused, contentSchema, newsletterEmail, parseJson, requireRecord, isRecord, errorMessage, eventSchema } from "./shared/contracts.js";
 import type { Book, BookFormat, Order, OrderItem, SiteContent } from "./shared/contracts.js";
 type Request = ExpressRequest<Record<string, string>, unknown, unknown>;
-const storeSchema = z.object({ version: z.number().default(1), books: z.array(bookSchema).default([]), content: contentSchema.default({}), orders: z.array(orderSchema).default([]), contentUpdatedAt: z.string().optional() });
+const storeSchema = z.object({ version: z.number().default(1), books: z.array(bookSchema).default([]), content: contentSchema.default({}), orders: z.array(orderSchema).default([]), contentUpdatedAt: z.string().optional(), newsletterSubscribers: z.array(z.string()).default([]) });
 type Store = z.infer<typeof storeSchema>;
 type CheckoutItem = OrderItem & { format: "epub" | "epub_pdf"; formats: BookFormat[] };
 function body(req: Request): Record<string, unknown> { return requireRecord(req.body); }
@@ -130,7 +130,7 @@ const DEFAULT_CONTENT: SiteContent = {
   "cart.checkout": "Checkout Securely",
   "footer.series": "The Series",
   "footer.books": "Books",
-  "footer.extras": "Extras",
+  "footer.extras": "Newsletter",
   "footer.reviews": "Reviews",
   "footer.library": "My Library",
   "footer.legal": "© 2026 S.E. Centers. All rights reserved.",
@@ -160,6 +160,7 @@ function seedStore(): Store {
     })),
     content: { ...DEFAULT_CONTENT },
     orders: [],
+    newsletterSubscribers: [],
   };
 }
 
@@ -216,9 +217,10 @@ async function readStore() {
 async function mutateStore<T>(mutator: (data: Store) => T | Promise<T>): Promise<T> {
   const run = writeChain.then(async () => {
     await ensureStore();
-    const data = initializedStore();
+    const data = clone(initializedStore());
     const result = await mutator(data);
     await saveStore(data);
+    storeCache = data;
     return clone(result);
   });
   writeChain = run.catch(() => {});
@@ -619,6 +621,25 @@ app.get("/api/books", async (_req: Request, res: Response) => {
 app.get("/api/content", async (_req: Request, res: Response) => {
   const data = await readStore();
   res.json({ content: publicContent(data.content) });
+});
+
+app.post("/api/newsletter", async (req: Request, res: Response) => {
+  const origin = req.get("Origin");
+  if (origin && origin !== `${req.protocol}://${req.get("host")}`) {
+    return res.status(403).json({ error: "Invalid request origin." });
+  }
+  try {
+    const email = newsletterEmail(req.body);
+    await mutateStore((data) => {
+      if (!data.newsletterSubscribers.includes(email)) data.newsletterSubscribers.push(email);
+    });
+    return req.get("Accept")?.includes("text/html")
+      ? res.redirect(303, "/#newsletter-subscribed")
+      : res.json({ ok: true });
+  } catch (error) {
+    if (error instanceof AppError) return res.status(error.status).json({ error: error.message });
+    return res.status(503).json({ error: "We couldn’t save your email. Please try again." });
+  }
 });
 
 app.post("/api/checkout/session", async (req: Request, res: Response) => {
